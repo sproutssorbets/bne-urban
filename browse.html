@@ -1692,7 +1692,7 @@ function barUpdated(){
 function homeUpdate(){
   if(!barUpdated.done&&DATA&&DATA.length){barUpdated.done=true;barUpdated()}
   var h=$("home");if(!h)return;
-  var show=!DIST&&DATA.length>0&&S.tab==="photo"&&!S.q&&activeCount()===0;
+  var show=!DIST&&DATA.length>0&&S.tab==="photo"&&!S.q&&!S.panel&&activeCount()===0;
   if(show&&!HOMEBUILT){HOMEBUILT=true;homeFacts();homeFeatured()}
   h.hidden=!show;
   document.body.classList.toggle("home",show);
