@@ -560,16 +560,24 @@ body.home #tabs,body.home #info{display:none}body.home #subr{margin-left:auto}bo
 }
 </style>
 <style id="pi-pills">
-/* ===== bar: three pills (Filters, search, Last updated), one border each ===== */
+/* ===== bar: Filters, search and Last updated as three pills, one border each ===== */
 #ftoggle,.qwrap,#upill{position:relative}
-#ftoggle,#upill{display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 20px;border:1px solid var(--ink);border-radius:var(--r-pill);background:#f7f7f7;color:var(--ink);font-size:11px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;flex:none;transition:background .15s,color .15s}
-#ftoggle:hover{background:#fff}
+#bar{column-gap:12px;padding-top:20px;padding-bottom:20px}
+#ftoggle,#upill{display:inline-flex;align-items:center;gap:8px;height:56px;padding:0 22px;border:1px solid var(--ink);border-radius:var(--r-pill);background:#fff;color:var(--ink);font-size:11px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;flex:none;transition:background .15s,color .15s}
+#ftoggle:hover{background:#f7f7f7}
 #ftoggle[aria-expanded=true]{background:var(--ink);color:#fff}
 #upill[hidden]{display:none}
 #upill{cursor:default}
 #upill .ul{font-weight:400;color:var(--mute)}
 #upill b{font-weight:500}
+.qwrap{background:#fff;min-height:54px;padding-left:50px;padding-right:5px}
 .qwrap:focus-within{box-shadow:none}
+.qicon{left:20px;width:20px;height:20px;stroke:var(--ink)}
+.qwrap #q{height:54px;font-size:16px}
+#q::placeholder{color:#555}
+#qgo{order:3;flex:none;width:44px;height:44px;margin:0 0 0 4px;padding:0;border:0;border-radius:50%;background:var(--ink);display:flex;align-items:center;justify-content:center}
+#qgo svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:square}
+#qgo:hover{background:#333}
 /* one-time light glint along the borders, after load (class .go set once per session) */
 #ftoggle::before,.qwrap::before,#upill::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:2px;pointer-events:none;opacity:0;background:linear-gradient(90deg,rgba(255,255,255,0),#fff,rgba(255,255,255,0)) no-repeat;background-size:70% 100%;background-position:-240% 0;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
 .qwrap::before{background-size:35% 100%;background-position:-60% 0}
@@ -580,10 +588,14 @@ body.home #tabs,body.home #info{display:none}body.home #subr{margin-left:auto}bo
 @keyframes uas{0%{background-position:-60% 0;opacity:1}100%{background-position:160% 0;opacity:1}}
 @media (prefers-reduced-motion:reduce){#bar.go #ftoggle::before,#bar.go .qwrap::before,#bar.go #upill::before{animation:none}}
 @media (max-width:900px){
- #bar{gap:8px 12px;padding:8px 16px}
+ #bar{gap:10px 12px;padding:14px 16px}
  #ftoggle{order:1;height:44px;padding:0 18px}
  #upill{order:2;margin-left:auto;height:44px;padding:0 16px}
  #upill .ulf{display:none}
+ .qwrap{min-height:50px;padding-left:46px;padding-right:5px;border-radius:26px}
+ .qwrap .qicon{top:15px;left:18px}
+ .qwrap #q{height:38px;font-size:16px}
+ #qgo{width:40px;height:40px}
  #bar.go .qwrap::before{animation-delay:.6s}
  #bar.go #ftoggle::before{animation-delay:2.2s}
  #bar.go #upill::before{animation-delay:2.9s}
@@ -596,7 +608,7 @@ body.home #tabs,body.home #info{display:none}body.home #subr{margin-left:auto}bo
 <div id="app">
   <div id="bar">
     <button class="tbtn" id="ftoggle" data-tip="Filter by suburb, typology, style, materials and more" aria-expanded="false" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h9M16 7h5M3 17h5M12 17h9"/><circle cx="14" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Filters</span><span class="badge" id="badge" hidden></span></button>
-    <div class="qwrap"><svg class="qicon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><div id="chips"></div><input id="q" type="text" autocomplete="off" spellcheck="false" placeholder="Search addresses, places, keywords" aria-label="Search the archive"><button id="clear" type="button" data-tip="Remove all filters and search">Clear all</button><div id="sug" role="listbox"></div></div>
+    <div class="qwrap"><svg class="qicon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><div id="chips"></div><input id="q" type="text" autocomplete="off" spellcheck="false" placeholder="Try 231 George Street, Heritage or Highrise" data-ph="Try 231 George Street, Heritage or Highrise" aria-label="Search the archive"><button id="clear" type="button" data-tip="Remove all filters and search">Clear all</button><button id="qgo" type="button" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><div id="sug" role="listbox"></div></div>
     <div id="upill" hidden><span class="ul"><span class="ulf">Last </span>updated</span><b id="hfu2"></b></div>
     <button class="tbtn" id="mtoggle" type="button" data-tip="Switch between grid and map" data-key="M" aria-pressed="true">Grid</button>
   </div>
@@ -1784,6 +1796,10 @@ function wire(){
     else if(e.key==="Backspace"&&!$("q").value){var cb=$("chips").querySelectorAll(".chip button");if(cb.length){e.preventDefault();cb[cb.length-1].click()}}
     else if(e.key==="Escape"){closeSug()}});
   on("q","blur",function(){setTimeout(closeSug,150)});
+  on("qgo","click",function(){var q=$("q");if($("sug").classList.contains("open")&&SG.length){pickSug(SG[SGI>-1?SGI:0])}else{q.focus()}});
+  var PHM=window.matchMedia?matchMedia("(max-width:900px)"):null;
+  function setPh(){var q=$("q");if(!q)return;var t=PHM&&PHM.matches?"Try 231 George Street":"Try 231 George Street, Heritage or Highrise";q.setAttribute("data-ph",t);if(q.placeholder)q.placeholder=t}
+  setPh();if(PHM&&PHM.addEventListener)PHM.addEventListener("change",setPh);
   document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(S.panel){var inPanel=$("panel").contains(document.activeElement);S.panel=false;render();if(inPanel)$("ftoggle").focus()}else if(S.loc){S.loc="";render()}}});
   var rt=null;window.addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(function(){layout();if(MAP)MAP.resize()},150)});
   window.addEventListener("pagehide",save);
