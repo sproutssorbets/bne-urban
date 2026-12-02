@@ -559,6 +559,36 @@ body.home #tabs,body.home #info{display:none}body.home #subr{margin-left:auto}bo
 .qwrap #clear{margin:0 4px 0 4px}
 }
 </style>
+<style id="pi-pills">
+/* ===== bar: three pills (Filters, search, Last updated), one border each ===== */
+#ftoggle,.qwrap,#upill{position:relative}
+#ftoggle,#upill{display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 20px;border:1px solid var(--ink);border-radius:var(--r-pill);background:#f7f7f7;color:var(--ink);font-size:11px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;flex:none;transition:background .15s,color .15s}
+#ftoggle:hover{background:#fff}
+#ftoggle[aria-expanded=true]{background:var(--ink);color:#fff}
+#upill[hidden]{display:none}
+#upill{cursor:default}
+#upill .ul{font-weight:400;color:var(--mute)}
+#upill b{font-weight:500}
+.qwrap:focus-within{box-shadow:none}
+/* one-time light glint along the borders, after load (class .go set once per session) */
+#ftoggle::before,.qwrap::before,#upill::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:2px;pointer-events:none;opacity:0;background:linear-gradient(90deg,rgba(255,255,255,0),#fff,rgba(255,255,255,0)) no-repeat;background-size:70% 100%;background-position:-240% 0;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
+.qwrap::before{background-size:35% 100%;background-position:-60% 0}
+#bar.go #ftoggle::before{animation:uaf .7s cubic-bezier(.45,0,.25,1) .6s 1 forwards}
+#bar.go .qwrap::before{animation:uas 1.6s cubic-bezier(.45,0,.25,1) 1.1s 1 forwards}
+#bar.go #upill::before{animation:uaf .8s cubic-bezier(.45,0,.25,1) 2.5s 1 forwards}
+@keyframes uaf{0%{background-position:-240% 0;opacity:1}100%{background-position:340% 0;opacity:1}}
+@keyframes uas{0%{background-position:-60% 0;opacity:1}100%{background-position:160% 0;opacity:1}}
+@media (prefers-reduced-motion:reduce){#bar.go #ftoggle::before,#bar.go .qwrap::before,#bar.go #upill::before{animation:none}}
+@media (max-width:900px){
+ #bar{gap:8px 12px;padding:8px 16px}
+ #ftoggle{order:1;height:44px;padding:0 18px}
+ #upill{order:2;margin-left:auto;height:44px;padding:0 16px}
+ #upill .ulf{display:none}
+ #bar.go .qwrap::before{animation-delay:.6s}
+ #bar.go #ftoggle::before{animation-delay:2.2s}
+ #bar.go #upill::before{animation-delay:2.9s}
+}
+</style>
 </head>
 <body class="map">
 <button id="mfab" type="button" aria-label="Switch between map and grid"></button>
@@ -567,6 +597,7 @@ body.home #tabs,body.home #info{display:none}body.home #subr{margin-left:auto}bo
   <div id="bar">
     <button class="tbtn" id="ftoggle" data-tip="Filter by suburb, typology, style, materials and more" aria-expanded="false" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h9M16 7h5M3 17h5M12 17h9"/><circle cx="14" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Filters</span><span class="badge" id="badge" hidden></span></button>
     <div class="qwrap"><svg class="qicon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><div id="chips"></div><input id="q" type="text" autocomplete="off" spellcheck="false" placeholder="Search addresses, places, keywords" aria-label="Search the archive"><button id="clear" type="button" data-tip="Remove all filters and search">Clear all</button><div id="sug" role="listbox"></div></div>
+    <div id="upill" hidden><span class="ul"><span class="ulf">Last </span>updated</span><b id="hfu2"></b></div>
     <button class="tbtn" id="mtoggle" type="button" data-tip="Switch between grid and map" data-key="M" aria-pressed="true">Grid</button>
   </div>
   <div id="sub">
@@ -606,7 +637,6 @@ body.home #tabs,body.home #info{display:none}body.home #subr{margin-left:auto}bo
             <button class="sw ft" type="button" data-tab="photo"><span>Photographs</span><b id="hfp"></b><span aria-hidden="true">&rarr;</span></button>
             <button class="sw ft" type="button" data-tab="location"><span>Locations</span><b id="hfl"></b><span aria-hidden="true">&rarr;</span></button>
             <button class="sw ft" type="button" data-tab="suburb"><span>Suburbs</span><b id="hfs"></b><span aria-hidden="true">&rarr;</span></button>
-            <div class="fr"><span>Last update</span><b id="hfu"></b><span></span></div>
           </div>
           <div>
             <p class="hk">Start with</p>
@@ -1613,7 +1643,18 @@ document.addEventListener("click",function(e){var b=e.target.closest&&e.target.c
 function homeTab(t){
   if(t==="photo"){var w=$("sub");if(w)w.scrollIntoView({behavior:"smooth",block:"start"});return}
   S.tab=t;S.q="";S.loc="";render();var m=$("main");if(m)m.scrollTop=0}
+function barUpdated(){
+  var e=$("hfu2"),w=$("upill");if(!e||!w)return;
+  var M=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  var s=homeLastUpdate();if(s){e.textContent=s;w.hidden=false}
+  try{fetch("/feed.rss",{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){
+    var mx=0,re=/<pubDate>([^<]+)<\/pubDate>/g,m;
+    while((m=re.exec(t))){var ts=Date.parse(m[1]);if(ts>mx&&ts<4102444800000)mx=ts}
+    if(!mx)return;
+    var d=new Date(mx);e.textContent=d.getDate()+" "+M[d.getMonth()]+" "+d.getFullYear();w.hidden=false
+  }).catch(function(){})}catch(x){}}
 function homeUpdate(){
+  if(!barUpdated.done&&DATA&&DATA.length){barUpdated.done=true;barUpdated()}
   var h=$("home");if(!h)return;
   var show=!DIST&&DATA.length>0&&S.tab==="photo"&&!S.q&&activeCount()===0;
   if(show&&!HOMEBUILT){HOMEBUILT=true;homeFacts();homeFeatured()}
@@ -1873,5 +1914,13 @@ document.addEventListener("focusin",function(e){var el=e.target;if(el.matches&&e
 document.addEventListener("focusout",hide);document.addEventListener("mousedown",hide);document.addEventListener("scroll",hide,true);window.addEventListener("blur",hide);
 document.addEventListener("keydown",function(e){if(e.key==="Escape")hide()})})();</script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"7792c7b2dae54ea4a7cecebef988e56b","r":1,"spa":2}' crossorigin="anonymous"></script>
+<script>
+(function(){
+  try{if(sessionStorage.getItem("pi_sweep"))return}catch(e){}
+  if(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+  function go(){var b=document.getElementById("bar");if(!b)return;b.classList.add("go");try{sessionStorage.setItem("pi_sweep","1")}catch(e){}}
+  if(document.readyState==="complete")setTimeout(go,50);else window.addEventListener("load",function(){setTimeout(go,50)});
+})();
+</script>
 </body>
 </html>
