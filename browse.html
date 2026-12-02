@@ -1374,6 +1374,17 @@ function initMap(){
   
   MAP.on("load",function(){
     MAPREADY=true;
+    try{ // subtle water and park tints
+      var WATER="#d3e0e6",PARK="#e2ebd9",lys=MAP.getStyle().layers||[];
+      lys.forEach(function(l){
+        if(l.type!=="fill")return;
+        var sl=l["source-layer"]||"";
+        if(l.id==="water"||sl==="water"){MAP.setPaintProperty(l.id,"fill-color",WATER);MAP.setPaintProperty(l.id,"fill-opacity",1)}
+        else if(l.id==="national-park"||sl==="landcover"){MAP.setPaintProperty(l.id,"fill-color",PARK);MAP.setPaintProperty(l.id,"fill-opacity",1)}
+        else if(sl==="landuse"){var o=MAP.getPaintProperty(l.id,"fill-color");MAP.setPaintProperty(l.id,"fill-color",["match",["get","class"],["park","grass","pitch","golf_course","scrub","wood","cemetery"],PARK,o||"#ececec"])}
+      });
+      lys.forEach(function(l){if(l.type==="symbol"&&/water/.test(l.id)){try{MAP.setPaintProperty(l.id,"text-color","#7f98a3")}catch(e){}}});
+    }catch(e){}
     MAP.addSource("places",{
         type:"geojson",
         data:{type:"FeatureCollection",features:[]},
