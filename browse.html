@@ -286,7 +286,7 @@ body.panel #mapcol{display:none}
 /* szeroki ekran: zakladki, sortowanie i kolumny nad lista; mapa zaczyna sie od razu pod wyszukiwarka */
 @media (min-width:1200px){
  #app{display:grid;height:100%;grid-template-columns:auto minmax(0,1fr) 0;grid-template-rows:auto auto auto minmax(0,1fr) auto}
- body.map:not(.panel) #app{grid-template-columns:auto minmax(0,1fr) 42%}
+ body.map:not(.panel) #app{grid-template-columns:auto minmax(0,1fr) var(--mapw,42%)}
  #split{display:contents;border-top:none}
  #bar{grid-column:1/-1;grid-row:1;border-bottom:1px solid var(--line)}
  #sub{grid-column:2;grid-row:2}
@@ -594,9 +594,24 @@ body.home #tabs,body.home #info{display:none}body.home #subr{margin-left:auto}bo
  .qwrap #chips{margin-top:8px}
  .qwrap .qicon{top:13px;left:18px}
  .qwrap #q{height:46px;font-size:16px}
+ .qwrap #q::placeholder{font-size:14px}
  #bar.go .qwrap::before{animation-delay:.6s}
  #bar.go #ftoggle::before{animation-delay:2.2s}
  #bar.go #upill::before{animation-delay:2.9s}
+}
+</style>
+<style id="pi-mres">
+/* ===== draggable divider between photo list and map (wide screens) ===== */
+#mres{display:none}
+@media (min-width:1200px){
+ body.map:not(.panel):not(.district) #mres{display:block}
+ #mres{position:absolute;top:0;bottom:0;left:-1px;width:10px;z-index:6;cursor:col-resize;touch-action:none;outline:none}
+ #mres::before{content:"";position:absolute;top:0;bottom:0;left:0;width:2px;background:var(--ink);opacity:0;transition:opacity .15s}
+ #mres::after{content:"";position:absolute;top:50%;left:-6px;width:14px;height:44px;margin-top:-22px;border:1px solid var(--line);border-radius:999px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='14'%3E%3Cpath d='M1.5 1v12M4.5 1v12' stroke='%23999' stroke-width='1'/%3E%3C/svg%3E") center/6px 14px no-repeat;transition:border-color .15s}
+ #mres:hover::before,#mres:focus-visible::before,body.resizing #mres::before{opacity:1}
+ #mres:hover::after,#mres:focus-visible::after,body.resizing #mres::after{border-color:var(--ink)}
+ body.resizing{user-select:none;cursor:col-resize}
+ body.resizing #mapbox{pointer-events:none}
 }
 </style>
 </head>
@@ -606,7 +621,7 @@ body.home #tabs,body.home #info{display:none}body.home #subr{margin-left:auto}bo
 <div id="app">
   <div id="bar">
     <button class="tbtn" id="ftoggle" data-tip="Filter by suburb, typology, style, materials and more" aria-expanded="false" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h9M16 7h5M3 17h5M12 17h9"/><circle cx="14" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Filters</span><span class="badge" id="badge" hidden></span></button>
-    <div class="qwrap"><svg class="qicon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><div id="chips"></div><input id="q" type="text" autocomplete="off" spellcheck="false" placeholder="Try 231 George Street, Heritage or Highrise" data-ph="Try 231 George Street, Heritage or Highrise" aria-label="Search the archive"><button id="clear" type="button" data-tip="Remove all filters and search">Clear all</button><div id="sug" role="listbox"></div></div>
+    <div class="qwrap"><svg class="qicon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><div id="chips"></div><input id="q" type="text" autocomplete="off" spellcheck="false" placeholder="Search addresses, places, keywords" data-ph="Search addresses, places, keywords" aria-label="Search the archive"><button id="clear" type="button" data-tip="Remove all filters and search">Clear all</button><div id="sug" role="listbox"></div></div>
     <div id="upill" hidden><span class="ul"><span class="ulf">Last </span>updated</span><b id="hfu2"></b></div>
     <button class="tbtn" id="mtoggle" type="button" data-tip="Switch between grid and map" data-key="M" aria-pressed="true">Grid</button>
   </div>
@@ -668,7 +683,7 @@ body.home #tabs,body.home #info{display:none}body.home #subr{margin-left:auto}bo
       <div id="empty"></div>
       <a id="siteask2" href="/request-a-site" target="_top">Missing a site? Request it</a>
     </main>
-    <div id="mapcol"><div id="mapbox"></div></div>
+    <div id="mapcol"><div id="mapbox"></div><div id="mres" role="separator" aria-orientation="vertical" aria-label="Resize map" aria-valuemin="25" aria-valuemax="70" aria-valuenow="42" tabindex="0" data-tip="Drag to resize the map. Double-click to reset."></div></div>
   </div>
   <button id="totop" type="button" data-tip="Back to top" aria-label="Back to top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
   <div id="note"><span>Map by Mapbox. Loading it shares your IP address with Mapbox.</span><button id="noteok" type="button">OK</button></div>
@@ -1794,11 +1809,24 @@ function wire(){
     else if(e.key==="Backspace"&&!$("q").value){var cb=$("chips").querySelectorAll(".chip button");if(cb.length){e.preventDefault();cb[cb.length-1].click()}}
     else if(e.key==="Escape"){closeSug()}});
   on("q","blur",function(){setTimeout(closeSug,150)});
-  var PHM=window.matchMedia?matchMedia("(max-width:900px)"):null;
-  function setPh(){var q=$("q");if(!q)return;var t=PHM&&PHM.matches?"Try 231 George Street":"Try 231 George Street, Heritage or Highrise";q.setAttribute("data-ph",t);if(q.placeholder)q.placeholder=t}
-  setPh();if(PHM&&PHM.addEventListener)PHM.addEventListener("change",setPh);
+
   document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(S.panel){var inPanel=$("panel").contains(document.activeElement);S.panel=false;render();if(inPanel)$("ftoggle").focus()}else if(S.loc){S.loc="";render()}}});
   var rt=null;window.addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(function(){layout();if(MAP)MAP.resize()},150)});
+  /* przeciagany separator miedzy lista a mapa: szerokosc mapy w % okna, zapamietana w przegladarce, dwuklik przywraca 42% */
+  (function(){
+    var h=$("mres"),app=$("app");if(!h||!app)return;
+    var KEY="pi_map_w",MIN=25,MAX=70,DEF=42,root=document.documentElement,pct=DEF,drag=false,raf=0;
+    function apply(p,save){pct=Math.max(MIN,Math.min(MAX,p));root.style.setProperty("--mapw",pct+"%");h.setAttribute("aria-valuenow",String(Math.round(pct)));if(save){try{localStorage.setItem(KEY,String(pct))}catch(e){}}}
+    function fit(){cancelAnimationFrame(raf);raf=requestAnimationFrame(function(){if(MAP)MAP.resize()})}
+    function reset(){root.style.removeProperty("--mapw");pct=DEF;h.setAttribute("aria-valuenow",String(DEF));try{localStorage.removeItem(KEY)}catch(e){}fit()}
+    try{var v=parseFloat(localStorage.getItem(KEY));if(v>=MIN&&v<=MAX&&Math.round(v)!==DEF)apply(v,false)}catch(e){}
+    h.addEventListener("pointerdown",function(e){if(e.button!==0)return;e.preventDefault();drag=true;try{h.setPointerCapture(e.pointerId)}catch(x){}document.body.classList.add("resizing")});
+    h.addEventListener("pointermove",function(e){if(!drag)return;var r=app.getBoundingClientRect();apply((r.right-e.clientX)/r.width*100,false);fit()});
+    function end(e){if(!drag)return;drag=false;document.body.classList.remove("resizing");try{h.releasePointerCapture(e.pointerId)}catch(x){}if(Math.round(pct)!==DEF)apply(pct,true);fit()}
+    h.addEventListener("pointerup",end);h.addEventListener("pointercancel",end);
+    h.addEventListener("dblclick",reset);
+    h.addEventListener("keydown",function(e){var d=0;if(e.key==="ArrowLeft")d=2;else if(e.key==="ArrowRight")d=-2;else if(e.key==="Home"||e.key==="Enter"){e.preventDefault();reset();return}if(!d)return;e.preventDefault();apply(pct+d,true);fit()});
+  })();
   window.addEventListener("pagehide",save);
   /* telefon: gorny panel (pasek + zakladki) chowa sie przy przewijaniu w dol i wraca przy przewijaniu w gore */
   (function(){var mq=window.matchMedia("(max-width:900px)"),last=0,hid=false,quiet=0;
