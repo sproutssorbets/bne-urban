@@ -683,7 +683,7 @@ body.home #tabs,body.home #info{display:none}body.home #subr{margin-left:auto}bo
       <div id="empty"></div>
       <a id="siteask2" href="/request-a-site" target="_top">Missing a site? Request it</a>
     </main>
-    <div id="mapcol"><div id="mapbox"></div><div id="mres" role="separator" aria-orientation="vertical" aria-label="Resize map" aria-valuemin="25" aria-valuemax="70" aria-valuenow="42" tabindex="0" data-tip="Drag to resize the map. Double-click to reset."></div></div>
+    <div id="mapcol"><div id="mapbox"></div><div id="mres" role="separator" aria-orientation="vertical" aria-label="Resize map" aria-valuemin="25" aria-valuemax="70" aria-valuenow="42" tabindex="0" data-tip="Drag to resize the map"></div></div>
   </div>
   <button id="totop" type="button" data-tip="Back to top" aria-label="Back to top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
   <div id="note"><span>Map by Mapbox. Loading it shares your IP address with Mapbox.</span><button id="noteok" type="button">OK</button></div>
@@ -1692,7 +1692,7 @@ function barUpdated(){
 function homeUpdate(){
   if(!barUpdated.done&&DATA&&DATA.length){barUpdated.done=true;barUpdated()}
   var h=$("home");if(!h)return;
-  var show=!DIST&&DATA.length>0&&S.tab==="photo"&&!S.q&&activeCount()===0;
+  var show=!DIST&&DATA.length>0&&S.tab==="photo"&&!S.q&&!S.panel&&activeCount()===0;
   if(show&&!HOMEBUILT){HOMEBUILT=true;homeFacts();homeFeatured()}
   h.hidden=!show;
   document.body.classList.toggle("home",show);
@@ -1827,13 +1827,14 @@ function wire(){
   (function(){
     var h=$("mres"),app=$("app");if(!h||!app)return;
     var KEY="pi_map_w",MIN=25,MAX=70,DEF=42,root=document.documentElement,pct=DEF,drag=false,raf=0;
-    function apply(p,save){pct=Math.max(MIN,Math.min(MAX,p));root.style.setProperty("--mapw",pct+"%");h.setAttribute("aria-valuenow",String(Math.round(pct)));if(save){try{localStorage.setItem(KEY,String(pct))}catch(e){}}}
+    var T1="Drag to resize the map",T2=T1+"\nDouble-click to reset";function tp(){h.setAttribute("data-tip",Math.round(pct)!==DEF?T2:T1)}
+    function apply(p,save){pct=Math.max(MIN,Math.min(MAX,p));root.style.setProperty("--mapw",pct+"%");h.setAttribute("aria-valuenow",String(Math.round(pct)));tp();if(save){try{localStorage.setItem(KEY,String(pct))}catch(e){}}}
     function fit(){cancelAnimationFrame(raf);raf=requestAnimationFrame(function(){if(MAP)MAP.resize()})}
-    function reset(){root.style.removeProperty("--mapw");pct=DEF;h.setAttribute("aria-valuenow",String(DEF));try{localStorage.removeItem(KEY)}catch(e){}fit()}
+    function reset(){root.style.removeProperty("--mapw");pct=DEF;h.setAttribute("aria-valuenow",String(DEF));tp();try{localStorage.removeItem(KEY)}catch(e){}fit()}
     try{var v=parseFloat(localStorage.getItem(KEY));if(v>=MIN&&v<=MAX&&Math.round(v)!==DEF)apply(v,false)}catch(e){}
     h.addEventListener("pointerdown",function(e){if(e.button!==0)return;e.preventDefault();drag=true;try{h.setPointerCapture(e.pointerId)}catch(x){}document.body.classList.add("resizing")});
     h.addEventListener("pointermove",function(e){if(!drag)return;var r=app.getBoundingClientRect();apply((r.right-e.clientX)/r.width*100,false);fit()});
-    function end(e){if(!drag)return;drag=false;document.body.classList.remove("resizing");try{h.releasePointerCapture(e.pointerId)}catch(x){}if(Math.round(pct)!==DEF)apply(pct,true);fit()}
+    function end(e){if(!drag)return;drag=false;document.body.classList.remove("resizing");try{h.releasePointerCapture(e.pointerId)}catch(x){}if(Math.round(pct)!==DEF)apply(pct,true);else tp();fit();setTimeout(function(){try{h.dispatchEvent(new MouseEvent("mouseover",{bubbles:true}))}catch(x){}},60)}
     h.addEventListener("pointerup",end);h.addEventListener("pointercancel",end);
     h.addEventListener("dblclick",reset);
     h.addEventListener("keydown",function(e){var d=0;if(e.key==="ArrowLeft")d=2;else if(e.key==="ArrowRight")d=-2;else if(e.key==="Home"||e.key==="Enter"){e.preventDefault();reset();return}if(!d)return;e.preventDefault();apply(pct+d,true);fit()});
@@ -1952,7 +1953,7 @@ t.addEventListener("click",function(){[m,g].forEach(function(e){if(e&&e.scrollTo
 })();
 </script>
 <style>
-#uatip{position:fixed;left:0;top:0;z-index:99999;pointer-events:none;opacity:0;transition:opacity .12s ease;background:#111;color:#fff;font:400 11px/1.4 Inter,Arial,sans-serif;letter-spacing:.03em;padding:8px 12px;border-radius:10px;white-space:normal;width:max-content;max-width:min(300px,calc(100vw - 16px));box-shadow:0 6px 24px rgba(0,0,0,.18)}
+#uatip{position:fixed;left:0;top:0;z-index:99999;pointer-events:none;opacity:0;transition:opacity .12s ease;background:#111;color:#fff;font:400 11px/1.4 Inter,Arial,sans-serif;letter-spacing:.03em;padding:9px 16px;border-radius:18px;white-space:pre-line;text-align:center;width:max-content;max-width:min(300px,calc(100vw - 16px));box-shadow:0 6px 24px rgba(0,0,0,.18)}
 #uatip.on{opacity:1}
 #uatip kbd{font:inherit;margin-left:8px;padding:1px 5px;border:1px solid rgba(255,255,255,.4);border-radius:3px;opacity:.85}
 @media (prefers-reduced-motion:reduce){#uatip{transition:none}}
